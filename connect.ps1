@@ -1,6 +1,6 @@
 & {
-    param([string]$Version = '0.3.0-rc.1')
-    if ($Version -cnotin @('0.3.0-rc.1','cli','h3-lab')) { throw "Version del servicio no publicada: $Version. Disponible: 0.3.0-rc.1." }
+    param([string]$Version = 'sucursal')
+    if ($Version -cnotin @('sucursal','0.3.0-rc.1','cli','h3-lab')) { throw "Version del servicio no publicada: $Version. Disponible: sucursal." }
     $Action = 'install'
     $ErrorActionPreference = 'Stop'
     if ($env:OS -ne 'Windows_NT' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64' -or ![Environment]::Is64BitProcess) { throw 'Se requiere Windows x64 y Windows PowerShell de 64 bits.' }
@@ -11,6 +11,18 @@
     try {
         $zip = Join-Path $folder 'pilot.zip'
         $kit = Join-Path $folder 'kit'
+        if ($Version -eq 'sucursal') {
+            $ProgressPreference = 'SilentlyContinue'
+            Write-Host 'Descargando Connect para vincular esta PC a la sucursal...'
+            $url = 'https://github.com/diegotubito/nebula-connect-lab/releases/download/windows-branch.1/windows.zip'
+            Invoke-WebRequest -UseBasicParsing $url -OutFile $zip
+            if ((Get-FileHash -LiteralPath $zip).Hash -ne '4a26dd00b7653a844f48c953cfd5bd63d3196688ec53fc56cd52dde44ee00acd') { throw 'El paquete no coincide con la version publicada.' }
+            Unblock-File -LiteralPath $zip
+            Expand-Archive -LiteralPath $zip -DestinationPath $kit
+            & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy RemoteSigned -File (Join-Path $kit 'initial.ps1')
+            if ($LASTEXITCODE) { throw 'El alta de Connect esta pendiente. Revisa el mensaje anterior.' }
+            return
+        }
         if ($Version -in @('cli','h3-lab')) {
             $url = 'https://github.com/diegotubito/nebula-connect-lab/releases/download/connect-cli-rc.2/Nebula-Connect-configurar.zip'
             $expected = '462da4a560a71490258634b6af95178ee64506c69bdc108560f4a5efd003165d'
